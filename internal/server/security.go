@@ -19,7 +19,7 @@ func LocalSecurity(next http.Handler, addr, password string) http.Handler {
 			http.Error(w, "invalid origin", http.StatusForbidden)
 			return
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && !(r.Method == http.MethodPost && (r.URL.Path == "/api/v1/listings" || r.URL.Path == "/api/v1/channels" || r.URL.Path == "/api/v1/listing-reviews") && password != "") {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !(r.Method == http.MethodPost && (r.URL.Path == "/api/v1/listings" || r.URL.Path == "/api/v1/channels" || r.URL.Path == "/api/v1/listing-reviews" || r.URL.Path == "/api/v1/exports") && password != "") {
 			http.Error(w, "read-only runtime", http.StatusMethodNotAllowed)
 			return
 		}

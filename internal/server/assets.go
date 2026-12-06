@@ -46,6 +46,9 @@ func AssetHandler(reader AssetReader, roots ...string) http.Handler {
 	}
 	if len(roots) == 1 && roots[0] != "" {
 		registerThumbnails(mux, reader, roots[0])
+		if exporter, ok := reader.(ExportStore); ok {
+			registerExports(mux, exporter, roots[0])
+		}
 	}
 	mux.HandleFunc("GET /api/v1/assets", func(w http.ResponseWriter, r *http.Request) {
 		limit := 25
