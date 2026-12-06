@@ -35,6 +35,9 @@ func AssetHandler(reader AssetReader, roots ...string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/", Handler())
 	registerUI(mux)
+	if manager, ok := reader.(ChannelReviewStore); ok {
+		registerChannelReviews(mux, manager)
+	}
 	if listings, ok := reader.(ListingReader); ok {
 		registerListings(mux, listings)
 		if writer, ok := reader.(ListingWriter); ok {
