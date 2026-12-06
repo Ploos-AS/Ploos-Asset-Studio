@@ -3,11 +3,14 @@ const grid = document.querySelector("#assets");
 const status = document.querySelector("#status");
 const next = document.querySelector("#next");
 let cursor = "";
+let filters = {};
+const search = document.querySelector("#search");
 async function load(after = "") {
   next.disabled = true;
+  search.disabled = true;
   status.textContent = "Loading assets…";
   try {
-    const query = new URLSearchParams({limit:"25", after});
+    const query = new URLSearchParams({...filters, limit:"25", after});
     const response = await fetch("/api/v1/assets?" + query, {cache:"no-store"});
     if (!response.ok) throw new Error("Request failed");
     const page = await response.json();
@@ -38,8 +41,15 @@ async function load(after = "") {
     status.textContent = "Unable to load assets. Refresh to retry.";
   } finally {
     next.disabled = false;
+    search.disabled = false;
   }
 }
+search.addEventListener("click", () => {
+  filters = Object.fromEntries(["q","brand","collection","tag","source","tool"].map(key => [key, document.getElementById(key).value]));
+  cursor = "";
+  next.hidden = true;
+  load();
+});
 next.addEventListener("click", () => load(cursor));
 document.querySelector("#theme").addEventListener("click", () => {
   const root = document.documentElement;
