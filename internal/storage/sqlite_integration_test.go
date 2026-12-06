@@ -51,7 +51,7 @@ func TestSQLiteMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer reopened.Close()
-	checkSchemaVersion(t, reopened, 3)
+	checkSchemaVersion(t, reopened, 4)
 	if err := Initialize(ctx, reopened); err != nil {
 		t.Fatalf("migration after reopening: %v", err)
 	}
