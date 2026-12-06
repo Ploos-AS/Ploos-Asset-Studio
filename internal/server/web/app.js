@@ -56,7 +56,87 @@ document.querySelector("#theme").addEventListener("click", () => {
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   root.dataset.theme = dark ? "light" : "dark";
 });
-if (new URLSearchParams(location.search).get("view") === "listings") {
+const view = new URLSearchParams(location.search).get("view");
+if (view === "exports") {
+  document.querySelector("h2").textContent = "Export Studio";
+  document.querySelector("#filters").hidden = true;
+  document.querySelector("#filters").classList.add("inactive");
+  document.querySelector("#export-panel").hidden = false;
+  const form = document.querySelector("#export-form");
+  const feedback = document.querySelector("#export-status");
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  let busy = false;
+  let after = "";
+  const button = next.cloneNode(true);
+  next.replaceWith(button);
+  async function loadExports() {
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/v1/listings?" + new URLSearchParams({after}), {cache:"no-store"});
+      if (!response.ok) throw new Error("Listing lookup failed");
+      const page = await response.json();
+      grid.replaceChildren(...page.items.map(item => {
+        const card = document.createElement("article");
+        const title = document.createElement("h3");
+        title.textContent = item.title;
+        const info = document.createElement("p");
+        info.textContent = item.destination + " · " + item.locale + " · Revision " + item.revision;
+        const select = document.createElement("button");
+        select.type = "button";
+        select.textContent = "Select for export";
+        select.addEventListener("click", () => {
+          if (busy) return;
+          form.elements.listing_id.value = item.id;
+          form.elements.channel_id.value = item.destination;
+          submit.disabled = false;
+          feedback.textContent = "Selected " + item.title + ". Latest revision and rights will be checked by the server.";
+        });
+        card.append(title, info, select);
+        return card;
+      }));
+      after = page.next || "";
+      button.hidden = !after;
+      status.textContent = "Select a listing for export.";
+    } catch {
+      status.textContent = "Unable to load listings.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy || !form.elements.listing_id.value) return;
+    busy = true;
+    submit.disabled = true;
+    feedback.textContent = "Checking authorization and preparing ZIP…";
+    try {
+      const body = Object.fromEntries(["listing_id","channel_id","territory"].map(key => [key, form.elements[key].value.trim()]));
+      const response = await fetch("/api/v1/exports", {method:"POST", cache:"no-store", headers:{"Content-Type":"application/json","X-Asset-Studio-Write":"1"}, body:JSON.stringify(body)});
+      if (!response.ok) {
+        const messages = {400:"Invalid export scope.",401:"Authentication required.",403:"Request rejected by local security.",405:"Enable password-protected operation.",409:"Export unavailable or not authorized. Check current approvals and evidence.",503:"Another export is running. Try again."};
+        throw new Error(messages[response.status] || "Export failed.");
+      }
+      if (response.headers.get("Content-Type") !== "application/zip") throw new Error("Unexpected export response.");
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "product-export.zip";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      feedback.textContent = "Authorized ZIP prepared; download requested.";
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      busy = false;
+      submit.disabled = false;
+    }
+  });
+  button.addEventListener("click", loadExports);
+  loadExports();
+} else if (view === "listings") {
   document.querySelector("h2").textContent = "Listing Studio";
   document.querySelector("#filters").hidden = true;
   document.querySelector("#filters").classList.add("inactive");
