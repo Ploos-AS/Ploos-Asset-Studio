@@ -1,0 +1,3 @@
+# Brand management
+
+Brand profiles have stable lowercase IDs, display names, descriptions, audience, language preferences, tone, hex colors, typography and archive status. The initial model is independent of storage. Language and typography entries are descriptive strings, not verified locale or font identifiers. Existing manifest Brand strings remain unchanged until an explicit mapping migration; do not silently rename or reassign assets. Follow-up: SQLite registry, create/read/update/archive, logo asset references, listing profile linkage, API and UI. Archived brands should retain historical references and prevent new assignments once enforcement exists. No production brand data in public fixtures.
