@@ -1,0 +1,38 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+)
+
+// Initialize migrates a caller-owned SQLite connection pool.
+// The caller must register a SQLite driver and open a private local database.
+func Initialize(ctx context.Context, db *sql.DB) error {
+	db.SetMaxOpenConns(1)
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var version int
+	if err := tx.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	switch version {
+	case 0:
+		if _, err := tx.ExecContext(ctx, `CREATE TABLE asset_manifests (
+			id TEXT PRIMARY KEY NOT NULL,
+			manifest TEXT NOT NULL CHECK(json_valid(manifest))
+		)`); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "PRAGMA user_version = 1"); err != nil {
+			return err
+		}
+	case 1:
+	default:
+		return fmt.Errorf("unsupported database schema version %d", version)
+	}
+	return tx.Commit()
+}
