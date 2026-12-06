@@ -25,12 +25,15 @@ func run(args []string) error {
 	if len(args) == 0 {
 		args = []string{"help"}
 	}
+	if args[0] == "import" {
+		return importImage(args[1:])
+	}
 	if len(args) != 1 {
 		return errors.New("expected one command")
 	}
 	switch args[0] {
 	case "help", "--help":
-		fmt.Println("Usage: ploos-asset-studio <help|version|serve>")
+		fmt.Println("Usage: ploos-asset-studio <help|version|serve|import>")
 	case "version", "--version":
 		fmt.Println("0.0.0-dev")
 	case "serve":
