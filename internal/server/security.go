@@ -19,9 +19,16 @@ func LocalSecurity(next http.Handler, addr, password string) http.Handler {
 			http.Error(w, "invalid origin", http.StatusForbidden)
 			return
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !(r.Method == http.MethodPost && r.URL.Path == "/api/v1/listings" && password != "") {
 			http.Error(w, "read-only runtime", http.StatusMethodNotAllowed)
 			return
+		}
+		if r.Method == http.MethodPost {
+			if r.Header.Get("Origin") != "http://"+addr || r.Header.Get("X-Asset-Studio-Write") != "1" || r.Header.Get("Content-Type") != "application/json" {
+				http.Error(w, "invalid write request", http.StatusForbidden)
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, 128<<10)
 		}
 		if password != "" {
 			user, supplied, ok := r.BasicAuth()
