@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Ploos-AS/Ploos-Asset-Studio/internal/server"
+	"github.com/Ploos-AS/Ploos-Asset-Studio/internal/storage"
 )
 
 func main() {
@@ -44,7 +45,16 @@ func run(args []string) error {
 		if err := server.ValidateAddress(addr); err != nil {
 			return err
 		}
-		s := &http.Server{Addr: addr, Handler: server.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
+		handler := server.Handler()
+		if root := os.Getenv("PLOOS_ASSET_STUDIO_DATA"); root != "" {
+			db, err := openRuntimeDatabase(root)
+			if err != nil {
+				return err
+			}
+			defer db.Close()
+			handler = server.AssetHandler(storage.NewRepository(db))
+		}
+		s := &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
 		done := make(chan error, 1)
