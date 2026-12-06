@@ -37,6 +37,9 @@ func AssetHandler(reader AssetReader, roots ...string) http.Handler {
 	registerUI(mux)
 	if listings, ok := reader.(ListingReader); ok {
 		registerListings(mux, listings)
+		if writer, ok := reader.(ListingWriter); ok {
+			registerListingWrites(mux, writer)
+		}
 	}
 	if len(roots) == 1 && roots[0] != "" {
 		registerThumbnails(mux, reader, roots[0])
