@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/Ploos-AS/Ploos-Asset-Studio/internal/asset"
 )
@@ -47,7 +48,26 @@ func AssetHandler(reader AssetReader, roots ...string) http.Handler {
 			}
 			limit = n
 		}
-		items, err := reader.List(r.Context(), r.URL.Query().Get("after"), limit)
+		q := r.URL.Query()
+		f := asset.Search{Query: strings.TrimSpace(q.Get("q")), Brand: strings.TrimSpace(q.Get("brand")), Collection: strings.TrimSpace(q.Get("collection")), Tag: strings.TrimSpace(q.Get("tag")), Source: strings.TrimSpace(q.Get("source")), Tool: strings.TrimSpace(q.Get("tool"))}
+		for _, value := range []string{f.Query, f.Brand, f.Collection, f.Tag, f.Source, f.Tool} {
+			if len(value) > 512 {
+				apiError(w, 400, "filter too long")
+				return
+			}
+		}
+		var items []asset.Manifest
+		var err error
+		if f == (asset.Search{}) {
+			items, err = reader.List(r.Context(), q.Get("after"), limit)
+		} else if searcher, ok := reader.(interface {
+			Search(context.Context, asset.Search, string, int) ([]asset.Manifest, error)
+		}); ok {
+			items, err = searcher.Search(r.Context(), f, q.Get("after"), limit)
+		} else {
+			apiError(w, 501, "search unavailable")
+			return
+		}
 		if err != nil {
 			apiError(w, http.StatusInternalServerError, "asset lookup failed")
 			return
