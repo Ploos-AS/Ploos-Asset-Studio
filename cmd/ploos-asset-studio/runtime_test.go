@@ -17,6 +17,9 @@ import (
 
 func TestRuntimeDatabase(t *testing.T) {
 	root := t.TempDir()
+	if err := os.Chmod(root, 0700); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := openRuntimeDatabase(root); err == nil {
 		t.Fatal("missing database accepted")
 	}
