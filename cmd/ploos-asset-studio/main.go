@@ -1,0 +1,62 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/Ploos-AS/Ploos-Asset-Studio/internal/server"
+)
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		slog.Error("command failed", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string) error {
+	if len(args) == 0 {
+		args = []string{"help"}
+	}
+	if len(args) != 1 {
+		return errors.New("expected one command")
+	}
+	switch args[0] {
+	case "help", "--help":
+		fmt.Println("Usage: ploos-asset-studio <help|version|serve>")
+	case "version", "--version":
+		fmt.Println("0.0.0-dev")
+	case "serve":
+		addr := os.Getenv("PLOOS_ASSET_STUDIO_ADDR")
+		if addr == "" {
+			addr = "127.0.0.1:8080"
+		}
+		if err := server.ValidateAddress(addr); err != nil {
+			return err
+		}
+		s := &http.Server{Addr: addr, Handler: server.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		done := make(chan error, 1)
+		go func() { done <- s.ListenAndServe() }()
+		slog.Info("starting local HTTP server", "address", addr)
+		select {
+		case err := <-done:
+			return err
+		case <-ctx.Done():
+			shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			return s.Shutdown(shutdown)
+		}
+	default:
+		return errors.New("unknown command; use help")
+	}
+	return nil
+}
