@@ -56,4 +56,40 @@ document.querySelector("#theme").addEventListener("click", () => {
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   root.dataset.theme = dark ? "light" : "dark";
 });
-load();
+if (new URLSearchParams(location.search).get("view") === "listings") {
+  document.querySelector("h2").textContent = "Listing Studio";
+  document.querySelector("#filters").hidden = true;
+  document.querySelector("#filters").classList.add("inactive");
+  let listingCursor = "";
+  const button = next.cloneNode(true);
+  next.replaceWith(button);
+  async function loadListings() {
+    button.disabled = true;
+    status.textContent = "Loading listings…";
+    try {
+      const response = await fetch("/api/v1/listings?" + new URLSearchParams({after:listingCursor}), {cache:"no-store"});
+      if (!response.ok) throw new Error("Request failed");
+      const page = await response.json();
+      grid.replaceChildren(...page.items.map(item => {
+        const card = document.createElement("article");
+        for (const value of [item.title, item.destination + " · " + item.locale, "Revision " + item.revision, item.description, (item.tags || []).join(", ")]) {
+          const line = document.createElement("p");
+          line.textContent = value;
+          card.append(line);
+        }
+        return card;
+      }));
+      listingCursor = page.next || "";
+      button.hidden = !listingCursor;
+      status.textContent = page.items.length ? "Read-only listing revisions" : "No listings on this page.";
+    } catch {
+      status.textContent = "Unable to load listings.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+  button.addEventListener("click", loadListings);
+  loadListings();
+} else {
+  load();
+}
