@@ -73,7 +73,20 @@ func Initialize(ctx context.Context, db *sql.DB) error {
 		if _, err := tx.ExecContext(ctx, "PRAGMA user_version = 4"); err != nil {
 			return err
 		}
+		fallthrough
 	case 4:
+		if _, err := tx.ExecContext(ctx, `CREATE TABLE prompt_revisions (
+			id TEXT NOT NULL,
+			revision INTEGER NOT NULL,
+			record TEXT NOT NULL CHECK(json_valid(record)),
+			PRIMARY KEY (id, revision)
+		)`); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "PRAGMA user_version = 5"); err != nil {
+			return err
+		}
+	case 5:
 	default:
 		return fmt.Errorf("unsupported database schema version %d", version)
 	}
