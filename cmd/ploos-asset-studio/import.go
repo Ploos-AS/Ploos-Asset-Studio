@@ -25,6 +25,10 @@ func importImage(args []string) error {
 	brand := flags.String("brand", "", "brand")
 	source := flags.String("source", "unknown", "provenance source")
 	tool := flags.String("tool", "", "creation tool")
+	version := flags.String("version", "", "new derivative version ID")
+	parent := flags.String("parent", "", "parent version ID")
+	operation := flags.String("operation", "", "external processing operation")
+	model := flags.String("model", "", "tool or model version")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -33,7 +37,12 @@ func importImage(args []string) error {
 	}
 	m := asset.Manifest{SchemaVersion: 1, ID: *id, Title: *title, Brand: *brand, Versions: []asset.Version{{ID: "v1", ImportedAt: time.Now().UTC(), Provenance: asset.Provenance{Source: *source, Tool: *tool}}}}
 	m.Versions[0].SHA256 = strings.Repeat("0", 64)
-	if err := m.Validate(); err != nil {
+	derivative := *version != "" || *parent != ""
+	if derivative {
+		if *version == "" || *parent == "" || strings.TrimSpace(*operation) == "" || *title != "" || *brand != "" {
+			return errors.New("derivative requires --version, --parent and --operation; omit title and brand")
+		}
+	} else if err := m.Validate(); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(*root, 0700); err != nil {
@@ -71,6 +80,22 @@ func importImage(args []string) error {
 	if err := storage.Initialize(ctx, db); err != nil {
 		return err
 	}
+	repo := storage.NewRepository(db)
+	v := m.Versions[0]
+	v.Provenance.Model = *model
+	v.Provenance.Operation = *operation
+	if derivative {
+		m, err = repo.Get(ctx, *id)
+		if err != nil {
+			return err
+		}
+		v.ID = *version
+		v.ParentID = *parent
+		m.Versions = append(m.Versions, v)
+		if err := m.Validate(); err != nil {
+			return err
+		}
+	}
 	info, err = os.Stat(flags.Arg(0))
 	if err != nil {
 		return err
@@ -94,9 +119,20 @@ func importImage(args []string) error {
 	if err != nil {
 		return err
 	}
-	m.Versions[0].SHA256 = original.SHA256
-	if err := storage.NewRepository(db).Create(ctx, m); err != nil {
-		return err
+	v.SHA256 = original.SHA256
+	if derivative {
+		if err := repo.AppendVersion(ctx, *id, v); err != nil {
+			return err
+		}
+		m, err = repo.Get(ctx, *id)
+		if err != nil {
+			return err
+		}
+	} else {
+		m.Versions[0] = v
+		if err := repo.Create(ctx, m); err != nil {
+			return err
+		}
 	}
 	return json.NewEncoder(os.Stdout).Encode(m)
 }
