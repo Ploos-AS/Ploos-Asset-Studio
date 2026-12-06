@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Formatting
+        run: |
+          files="$(gofmt -l cmd internal)"
+          if [ -n "$files" ]; then printf '%s\n' "$files"; exit 1; fi
+      - run: go vet ./...
+      - run: go test -race -cover ./...
+      - name: Build Linux binaries
+        run: |
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -o "/tmp/asset-studio-$arch" ./cmd/ploos-asset-studio
+          done
+      - name: CLI and HTTP smoke tests
+        run: |
+          bin=/tmp/asset-studio-amd64
+          "$bin" help
+          "$bin" version
+          if "$bin" invalid; then exit 1; fi
+          PLOOS_ASSET_STUDIO_ADDR=127.0.0.1:18080 "$bin" serve &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --max-time 3 http://127.0.0.1:18080/healthz | grep -F '{"status":"ok"}'
+          curl --fail --silent --show-error --max-time 3 http://127.0.0.1:18080/readyz | grep -F '{"status":"ready"}'
+          kill -TERM "$pid"
+          wait "$pid"
+          trap - EXIT
+      - name: Vulnerability scan
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          "$(go env GOPATH)/bin/govulncheck" ./...
