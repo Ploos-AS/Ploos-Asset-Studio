@@ -1,0 +1,3 @@
+# Original image import
+
+Initial private blob storage supports PNG and JPEG, 32 MiB input and 40 million pixels per image. Content is decoded and hashed; original bytes are retained. Digest paths avoid user filenames. Atomic no-overwrite publication uses hard links on a local Linux filesystem; existing content is verified. Root must be trusted and private. Memory is bounded per import but concurrent imports must be limited before exposing an API. Directory fsync, crash recovery, streaming ingestion, metadata repository integration, CLI and additional format/limit tests remain follow-up work. No commercial approval is implied by import.
