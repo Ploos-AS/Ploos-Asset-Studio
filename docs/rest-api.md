@@ -1,0 +1,3 @@
+# REST API foundation
+
+AssetHandler accepts an AssetReader implemented by the SQLite repository. GET /api/v1/assets supports exclusive after cursor and limit 1–100 (default 25). A next cursor indicates a full page, not guaranteed additional results. GET /api/v1/assets/{id} returns a manifest or 404. Responses contain metadata including provenance, not image bytes or rights evidence. IDs with slashes require URL encoding. No remote access or CORS support is authorized. Existing serve command remains unchanged until private database lifecycle wiring is added. Authentication, authorization, writes, other modules and database-backed HTTP integration tests remain follow-up. Do not expose this handler through a public reverse proxy.
