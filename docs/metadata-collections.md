@@ -1,0 +1,3 @@
+# Metadata and collections
+
+Assets can belong to multiple named collections and carry multiple tags. UpdateMetadata replaces title, collections and tags as a single optimistic update, preserving brand and immutable versions. Labels are trimmed and deduplicated case-insensitively; first spelling and order are preserved. Limits: 100 labels per list, 256 bytes per label, 512 bytes per title. These limits apply to this update operation, not yet all import paths. Empty lists clear labels. Collections are currently names, not independent entities. Stable collection IDs, rename across assets, search, CLI/API and UI are follow-up work. Metadata is not a commercial listing or rights approval.
