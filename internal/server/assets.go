@@ -35,6 +35,9 @@ func AssetHandler(reader AssetReader, roots ...string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/", Handler())
 	registerUI(mux)
+	if listings, ok := reader.(ListingReader); ok {
+		registerListings(mux, listings)
+	}
 	if len(roots) == 1 && roots[0] != "" {
 		registerThumbnails(mux, reader, roots[0])
 	}
