@@ -52,7 +52,7 @@ func run(args []string) error {
 				return err
 			}
 			defer db.Close()
-			handler = server.AssetHandler(storage.NewRepository(db))
+			handler = server.AssetHandler(storage.NewRepository(db), root)
 		}
 		s := &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
