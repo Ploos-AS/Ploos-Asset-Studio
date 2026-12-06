@@ -1,0 +1,3 @@
+# Local access security
+
+Use the exact configured numeric loopback address in the browser. The asset runtime rejects other Host headers and foreign Origin headers. Set `PLOOS_ASSET_STUDIO_PASSWORD` to enable HTTP Basic authentication with username `local`. Without a password, read-only access remains available to local processes. Do not expose this runtime through a public proxy. Basic authentication over plain HTTP is only intended for loopback. All non-GET/HEAD requests are denied. The health-only runtime is unchanged. Before enabling writes, require authentication, explicit same-origin checks, CSRF protection, bounded request bodies and authenticated reviewer attribution. No remote access or multi-user security is provided.
