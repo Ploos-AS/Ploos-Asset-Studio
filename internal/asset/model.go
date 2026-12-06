@@ -26,6 +26,7 @@ type Version struct {
 }
 
 type Provenance struct {
+	Operation string     `json:"operation,omitempty"`
 	Source    string     `json:"source"`
 	Tool      string     `json:"tool,omitempty"`
 	Model     string     `json:"model,omitempty"`
