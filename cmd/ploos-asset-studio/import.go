@@ -8,6 +8,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/Ploos-AS/Ploos-Asset-Studio/internal/asset"
@@ -31,6 +32,10 @@ func importImage(args []string) error {
 		return errors.New("import requires --data and one image path")
 	}
 	m := asset.Manifest{SchemaVersion: 1, ID: *id, Title: *title, Brand: *brand, Versions: []asset.Version{{ID: "v1", ImportedAt: time.Now().UTC(), Provenance: asset.Provenance{Source: *source, Tool: *tool}}}}
+	m.Versions[0].SHA256 = strings.Repeat("0", 64)
+	if err := m.Validate(); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(*root, 0700); err != nil {
 		return err
 	}
@@ -65,6 +70,13 @@ func importImage(args []string) error {
 	ctx := context.Background()
 	if err := storage.Initialize(ctx, db); err != nil {
 		return err
+	}
+	info, err = os.Stat(flags.Arg(0))
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return errors.New("image must be a regular file")
 	}
 	src, err := os.Open(flags.Arg(0))
 	if err != nil {
