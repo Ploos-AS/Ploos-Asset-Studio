@@ -9,19 +9,19 @@ import (
 )
 
 type ChannelProfile struct {
-	ID                  string    `json:"id"`
-	Revision            int       `json:"revision"`
-	Destination         string    `json:"destination"`
-	Locales             []string  `json:"locales"`
-	MaxTitle            int       `json:"max_title"`
-	MaxDescription      int       `json:"max_description"`
-	MaxTags             int       `json:"max_tags"`
-	MaxTagLength        int       `json:"max_tag_length"`
-	RequireDescription  bool      `json:"require_description"`
-	RequireTags         bool      `json:"require_tags"`
-	SourceURL           string    `json:"source_url"`
-	VerifiedAt          time.Time `json:"verified_at"`
-	ReviewBy            time.Time `json:"review_by"`
+	ID                 string    `json:"id"`
+	Revision           int       `json:"revision"`
+	Destination        string    `json:"destination"`
+	Locales            []string  `json:"locales"`
+	MaxTitle           int       `json:"max_title"`
+	MaxDescription     int       `json:"max_description"`
+	MaxTags            int       `json:"max_tags"`
+	MaxTagLength       int       `json:"max_tag_length"`
+	RequireDescription bool      `json:"require_description"`
+	RequireTags        bool      `json:"require_tags"`
+	SourceURL          string    `json:"source_url"`
+	VerifiedAt         time.Time `json:"verified_at"`
+	ReviewBy           time.Time `json:"review_by"`
 }
 
 func (p ChannelProfile) Validate() error {
