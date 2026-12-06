@@ -40,7 +40,7 @@ func (r *Repository) AppendListingReview(ctx context.Context, review listing.Rev
 func (r *Repository) CurrentListingReview(ctx context.Context, id string) (listing.Review, error) {
 	var review listing.Review
 	var data, reviewID string
-	if err := r.db.QueryRowContext(ctx, "SELECT id, review FROM listing_reviews WHERE listing_id = ? ORDER BY sequence DESC LIMIT 1", id).Scan(&reviewID, &data); err != nil {
+	if err := r.queryRow(ctx, "SELECT id, review FROM listing_reviews WHERE listing_id = ? ORDER BY sequence DESC LIMIT 1", id).Scan(&reviewID, &data); err != nil {
 		return review, err
 	}
 	if err := json.Unmarshal([]byte(data), &review); err != nil {

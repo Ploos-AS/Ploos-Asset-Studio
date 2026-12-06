@@ -19,10 +19,10 @@ func (r *Repository) AuthorizeExport(ctx context.Context, id, channelID, territo
 		return v, errors.New("invalid territory")
 	}
 	var lr, cr int
-	if err := r.db.QueryRowContext(ctx, "SELECT revision FROM listing_revisions WHERE id = ? ORDER BY revision DESC LIMIT 1", id).Scan(&lr); err != nil {
+	if err := r.queryRow(ctx, "SELECT revision FROM listing_revisions WHERE id = ? ORDER BY revision DESC LIMIT 1", id).Scan(&lr); err != nil {
 		return v, err
 	}
-	if err := r.db.QueryRowContext(ctx, "SELECT revision FROM channel_profiles WHERE id = ? ORDER BY revision DESC LIMIT 1", channelID).Scan(&cr); err != nil {
+	if err := r.queryRow(ctx, "SELECT revision FROM channel_profiles WHERE id = ? ORDER BY revision DESC LIMIT 1", channelID).Scan(&cr); err != nil {
 		return v, err
 	}
 	v, err := r.GetListing(ctx, id, lr)

@@ -23,7 +23,7 @@ func (r *Repository) CreateEvidence(ctx context.Context, e rights.Evidence) erro
 func (r *Repository) GetEvidence(ctx context.Context, id string) (rights.Evidence, error) {
 	var data string
 	var e rights.Evidence
-	if err := r.db.QueryRowContext(ctx, "SELECT record FROM rights_evidence WHERE id = ?", id).Scan(&data); err != nil {
+	if err := r.queryRow(ctx, "SELECT record FROM rights_evidence WHERE id = ?", id).Scan(&data); err != nil {
 		return e, err
 	}
 	if err := json.Unmarshal([]byte(data), &e); err != nil {

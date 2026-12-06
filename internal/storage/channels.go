@@ -42,7 +42,7 @@ func (r *Repository) AppendChannel(ctx context.Context, p listing.ChannelProfile
 func (r *Repository) GetChannel(ctx context.Context, id string, revision int) (listing.ChannelProfile, error) {
 	var p listing.ChannelProfile
 	var data string
-	if err := r.db.QueryRowContext(ctx, "SELECT record FROM channel_profiles WHERE id = ? AND revision = ?", id, revision).Scan(&data); err != nil {
+	if err := r.queryRow(ctx, "SELECT record FROM channel_profiles WHERE id = ? AND revision = ?", id, revision).Scan(&data); err != nil {
 		return p, err
 	}
 	if err := json.Unmarshal([]byte(data), &p); err != nil {

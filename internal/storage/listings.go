@@ -55,7 +55,7 @@ func (r *Repository) AppendListing(ctx context.Context, v listing.Revision) erro
 func (r *Repository) GetListing(ctx context.Context, id string, revision int) (listing.Revision, error) {
 	var v listing.Revision
 	var data string
-	if err := r.db.QueryRowContext(ctx, "SELECT record FROM listing_revisions WHERE id = ? AND revision = ?", id, revision).Scan(&data); err != nil {
+	if err := r.queryRow(ctx, "SELECT record FROM listing_revisions WHERE id = ? AND revision = ?", id, revision).Scan(&data); err != nil {
 		return v, err
 	}
 	if err := json.Unmarshal([]byte(data), &v); err != nil {

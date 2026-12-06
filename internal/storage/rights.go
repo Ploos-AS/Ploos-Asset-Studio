@@ -39,7 +39,7 @@ func (r *Repository) AppendReview(ctx context.Context, review rights.Review) err
 // Insertion order, not caller-supplied timestamps, determines precedence.
 func (r *Repository) CurrentReview(ctx context.Context, scope rights.Scope) (rights.Review, error) {
 	var id, data string
-	err := r.db.QueryRowContext(ctx, "SELECT id, review FROM rights_reviews WHERE asset_id = ? AND version_id = ? AND sha256 = ? AND use_case = ? AND destination = ? AND territory = ? ORDER BY sequence DESC LIMIT 1", scope.AssetID, scope.VersionID, scope.SHA256, scope.Use, scope.Destination, scope.Territory).Scan(&id, &data)
+	err := r.queryRow(ctx, "SELECT id, review FROM rights_reviews WHERE asset_id = ? AND version_id = ? AND sha256 = ? AND use_case = ? AND destination = ? AND territory = ? ORDER BY sequence DESC LIMIT 1", scope.AssetID, scope.VersionID, scope.SHA256, scope.Use, scope.Destination, scope.Territory).Scan(&id, &data)
 	if err != nil {
 		return rights.Review{}, err
 	}

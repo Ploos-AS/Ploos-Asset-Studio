@@ -11,6 +11,14 @@ import (
 
 type Repository struct {
 	db *sql.DB
+	tx *sql.Tx
+}
+
+func (r *Repository) queryRow(ctx context.Context, query string, args ...any) *sql.Row {
+	if r.tx != nil {
+		return r.tx.QueryRowContext(ctx, query, args...)
+	}
+	return r.db.QueryRowContext(ctx, query, args...)
 }
 
 func NewRepository(db *sql.DB) *Repository {
@@ -45,7 +53,7 @@ func decode(id, data string) (asset.Manifest, error) {
 
 func (r *Repository) Get(ctx context.Context, id string) (asset.Manifest, error) {
 	var data string
-	if err := r.db.QueryRowContext(ctx, "SELECT manifest FROM asset_manifests WHERE id = ?", id).Scan(&data); err != nil {
+	if err := r.queryRow(ctx, "SELECT manifest FROM asset_manifests WHERE id = ?", id).Scan(&data); err != nil {
 		return asset.Manifest{}, err
 	}
 	return decode(id, data)
