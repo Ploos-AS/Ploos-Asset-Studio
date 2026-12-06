@@ -41,7 +41,28 @@ func Initialize(ctx context.Context, db *sql.DB) error {
 		if _, err := tx.ExecContext(ctx, "PRAGMA user_version = 2"); err != nil {
 			return err
 		}
+		fallthrough
 	case 2:
+		if _, err := tx.ExecContext(ctx, `CREATE TABLE rights_reviews (
+			sequence INTEGER PRIMARY KEY,
+			id TEXT UNIQUE NOT NULL,
+			asset_id TEXT NOT NULL,
+			version_id TEXT NOT NULL,
+			sha256 TEXT NOT NULL,
+			use_case TEXT NOT NULL,
+			destination TEXT NOT NULL,
+			territory TEXT NOT NULL,
+			review TEXT NOT NULL CHECK(json_valid(review))
+		)`); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "CREATE INDEX rights_scope ON rights_reviews (asset_id, version_id, sha256, use_case, destination, territory, sequence)"); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "PRAGMA user_version = 3"); err != nil {
+			return err
+		}
+	case 3:
 	default:
 		return fmt.Errorf("unsupported database schema version %d", version)
 	}
