@@ -57,7 +57,70 @@ document.querySelector("#theme").addEventListener("click", () => {
   root.dataset.theme = dark ? "light" : "dark";
 });
 const view = new URLSearchParams(location.search).get("view");
-if (view === "exports") {
+if (view === "rights") {
+  document.querySelector("h2").textContent = "Rights & Channel Management";
+  document.querySelector("#filters").classList.add("inactive");
+  document.querySelector("#rights-panel").hidden = false;
+  status.textContent = "Review source documentation manually before approving commercial use.";
+  function bind(id, endpoint, prepare) {
+    const form = document.getElementById(id);
+    const feedback = form.querySelector("pre");
+    const submit = form.querySelector('button[type="submit"]');
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = true;
+      try {
+        const body = await prepare(form, Object.fromEntries(new FormData(form)));
+        const response = await fetch(endpoint, {method:"POST", headers:{"Content-Type":"application/json","X-Asset-Studio-Write":"1"}, body:JSON.stringify(body)});
+        if (!response.ok) throw new Error("Request failed (" + response.status + "). Check fields, authentication and current revisions.");
+        feedback.textContent = JSON.stringify(await response.json(), null, 2);
+      } catch (error) {
+        feedback.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+  bind("evidence-form", "/api/v1/evidence", async (form, data) => {
+    const file = form.elements.file.files[0];
+    if (!file || !file.size || file.size > 65536) throw new Error("Choose evidence up to 64 KiB.");
+    delete data.file;
+    data.captured_at = new Date(data.captured_at).toISOString();
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    return {evidence:data, content:btoa(Array.from(bytes, b => String.fromCharCode(b)).join(""))};
+  });
+  bind("rights-form", "/api/v1/rights-reviews", async (form, data) => {
+    const response = await fetch("/api/v1/assets/" + encodeURIComponent(data.asset_id), {cache:"no-store"});
+    if (!response.ok) throw new Error("Asset lookup failed");
+    const asset = await response.json();
+    const version = asset.versions.find(v => v.id === data.version_id);
+    if (!version) throw new Error("Version not found");
+    return {...data, sha256:version.sha256, use:"commercial"};
+  });
+  bind("channel-form", "/api/v1/channels", async (form, data) => {
+    for (const key of ["revision","max_title","max_description","max_tags","max_tag_length"]) data[key] = Number(data[key]);
+    for (const key of ["require_description","require_tags"]) data[key] = form.elements[key].checked;
+    for (const key of ["verified_at","review_by"]) data[key] = new Date(data[key]).toISOString();
+    data.locales = data.locales.split(",").map(s => s.trim()).filter(Boolean);
+    data.destination = data.id;
+    return data;
+  });
+  bind("approval-form", "/api/v1/listing-reviews", async (form, data) => ({...data, listing_revision:Number(data.listing_revision), channel_revision:Number(data.channel_revision)}));
+  document.querySelector("#validate-listing").addEventListener("click", async () => {
+    const form = document.querySelector("#approval-form");
+    const feedback = form.querySelector("pre");
+    const query = new URLSearchParams();
+    for (const key of ["listing_id","listing_revision","channel_id","channel_revision"]) query.set(key, form.elements[key].value);
+    try {
+      const response = await fetch("/api/v1/listing-validation?" + query, {cache:"no-store"});
+      if (!response.ok) throw new Error("Validation lookup failed");
+      feedback.textContent = JSON.stringify(await response.json(), null, 2);
+    } catch (error) {
+      feedback.textContent = error.message;
+    }
+  });
+} else if (view === "exports") {
   document.querySelector("h2").textContent = "Export Studio";
   document.querySelector("#filters").hidden = true;
   document.querySelector("#filters").classList.add("inactive");
