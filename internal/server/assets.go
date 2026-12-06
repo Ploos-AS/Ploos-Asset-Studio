@@ -30,10 +30,13 @@ func apiError(w http.ResponseWriter, status int, message string) {
 
 // AssetHandler is intended for trusted local callers only.
 // Remote access requires authentication and authorization.
-func AssetHandler(reader AssetReader) http.Handler {
+func AssetHandler(reader AssetReader, roots ...string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/", Handler())
 	registerUI(mux)
+	if len(roots) == 1 && roots[0] != "" {
+		registerThumbnails(mux, reader, roots[0])
+	}
 	mux.HandleFunc("GET /api/v1/assets", func(w http.ResponseWriter, r *http.Request) {
 		limit := 25
 		if raw := r.URL.Query().Get("limit"); raw != "" {
