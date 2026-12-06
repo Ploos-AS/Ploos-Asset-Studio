@@ -19,6 +19,14 @@ async function load(after = "") {
       info.textContent = asset.id + " · " + (asset.brand || "No brand");
       const versions = document.createElement("p");
       versions.textContent = (asset.versions || []).length + " version(s)";
+      const latest = (asset.versions || []).at(-1);
+      if (latest) {
+        const preview = document.createElement("img");
+        preview.alt = asset.title;
+        preview.loading = "lazy";
+        preview.src = "/api/v1/assets/" + encodeURIComponent(asset.id) + "/versions/" + encodeURIComponent(latest.id) + "/thumbnail";
+        card.append(preview);
+      }
       card.append(title, info, versions);
       return card;
     });
