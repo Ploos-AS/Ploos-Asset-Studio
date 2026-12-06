@@ -1,0 +1,41 @@
+"use strict";
+const grid = document.querySelector("#assets");
+const status = document.querySelector("#status");
+const next = document.querySelector("#next");
+let cursor = "";
+async function load(after = "") {
+  next.disabled = true;
+  status.textContent = "Loading assets…";
+  try {
+    const query = new URLSearchParams({limit:"25", after});
+    const response = await fetch("/api/v1/assets?" + query, {cache:"no-store"});
+    if (!response.ok) throw new Error("Request failed");
+    const page = await response.json();
+    const cards = page.items.map(asset => {
+      const card = document.createElement("article");
+      const title = document.createElement("h3");
+      title.textContent = asset.title;
+      const info = document.createElement("p");
+      info.textContent = asset.id + " · " + (asset.brand || "No brand");
+      const versions = document.createElement("p");
+      versions.textContent = (asset.versions || []).length + " version(s)";
+      card.append(title, info, versions);
+      return card;
+    });
+    grid.replaceChildren(...cards);
+    cursor = page.next || "";
+    next.hidden = !cursor;
+    status.textContent = cards.length ? cards.length + " assets on this page" : "No assets on this page.";
+  } catch {
+    status.textContent = "Unable to load assets. Refresh to retry.";
+  } finally {
+    next.disabled = false;
+  }
+}
+next.addEventListener("click", () => load(cursor));
+document.querySelector("#theme").addEventListener("click", () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+});
+load();

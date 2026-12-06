@@ -33,6 +33,7 @@ func apiError(w http.ResponseWriter, status int, message string) {
 func AssetHandler(reader AssetReader) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/", Handler())
+	registerUI(mux)
 	mux.HandleFunc("GET /api/v1/assets", func(w http.ResponseWriter, r *http.Request) {
 		limit := 25
 		if raw := r.URL.Query().Get("limit"); raw != "" {
