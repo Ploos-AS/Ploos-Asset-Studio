@@ -60,6 +60,67 @@ if (new URLSearchParams(location.search).get("view") === "listings") {
   document.querySelector("h2").textContent = "Listing Studio";
   document.querySelector("#filters").hidden = true;
   document.querySelector("#filters").classList.add("inactive");
+  const editor = document.querySelector("#editor");
+  editor.hidden = false;
+  const form = document.querySelector("#listing-form");
+  const feedback = document.querySelector("#editor-status");
+  const fields = ["id","asset_id","version_id","brand_id","destination","locale"];
+  let revision = 1;
+  let saving = false;
+  function counts() {
+    document.querySelector("#counts").textContent = Array.from(form.elements.title.value).length + " title characters · " + Array.from(form.elements.description.value).length + " description characters · " + tags().length + " tags";
+  }
+  function tags() {
+    return form.elements.tags.value.split("\n").map(s => s.trim()).filter(Boolean);
+  }
+  function edit(item) {
+    if (saving) return;
+    form.reset();
+    revision = item ? item.revision + 1 : 1;
+    for (const key of fields) {
+      form.elements[key].value = item ? item[key] : "";
+      form.elements[key].readOnly = Boolean(item);
+    }
+    for (const key of ["title","description"]) form.elements[key].value = item ? item[key] || "" : "";
+    form.elements.tags.value = item ? (item.tags || []).join("\n") : "";
+    feedback.textContent = "Editing draft revision " + revision + ". Channel rules not yet checked.";
+    counts();
+  }
+  form.addEventListener("input", counts);
+  document.querySelector("#new-listing").addEventListener("click", () => edit(null));
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (saving) return;
+    saving = true;
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    feedback.textContent = "Saving…";
+    try {
+      const draft = Object.fromEntries([...fields,"title","description"].map(key => [key, form.elements[key].value.trim()]));
+      draft.revision = revision;
+      draft.tags = tags();
+      const assetResponse = await fetch("/api/v1/assets/" + encodeURIComponent(draft.asset_id), {cache:"no-store"});
+      if (!assetResponse.ok) throw new Error("Asset lookup failed");
+      const asset = await assetResponse.json();
+      const version = asset.versions.find(v => v.id === draft.version_id);
+      if (!version) throw new Error("Asset version not found");
+      draft.sha256 = version.sha256;
+      const response = await fetch("/api/v1/listings", {method:"POST", headers:{"Content-Type":"application/json","X-Asset-Studio-Write":"1"}, body:JSON.stringify(draft)});
+      if (!response.ok) throw new Error("Save failed (" + response.status + "). Check authentication, scope and revision.");
+      const saved = await response.json();
+      saving = false;
+      edit(saved);
+      feedback.textContent = "Saved draft revision " + saved.revision + ".";
+      listingCursor = "";
+      await loadListings();
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      saving = false;
+      submit.disabled = false;
+    }
+  });
+  edit(null);
   let listingCursor = "";
   const button = next.cloneNode(true);
   next.replaceWith(button);
@@ -77,11 +138,16 @@ if (new URLSearchParams(location.search).get("view") === "listings") {
           line.textContent = value;
           card.append(line);
         }
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "Edit next revision";
+        editButton.addEventListener("click", () => edit(item));
+        card.append(editButton);
         return card;
       }));
       listingCursor = page.next || "";
       button.hidden = !listingCursor;
-      status.textContent = page.items.length ? "Read-only listing revisions" : "No listings on this page.";
+      status.textContent = page.items.length ? "Latest listing revisions" : "No listings on this page.";
     } catch {
       status.textContent = "Unable to load listings.";
     } finally {
