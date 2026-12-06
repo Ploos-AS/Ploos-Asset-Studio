@@ -1,0 +1,24 @@
+services:
+  studio:
+    build: .
+    image: ploos-asset-studio:local
+    network_mode: host
+    environment:
+      PLOOS_ASSET_STUDIO_PASSWORD: "${PLOOS_ASSET_STUDIO_PASSWORD:?Set a local password}"
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    pids_limit: 128
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header=\"Authorization: Basic $$(printf 'local:%s' \"$$PLOOS_ASSET_STUDIO_PASSWORD\" | base64 | tr -d '\\n')\" http://127.0.0.1:18095/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
