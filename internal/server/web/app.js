@@ -59,6 +59,8 @@ document.querySelector("#theme").addEventListener("click", () => {
 const view = new URLSearchParams(location.search).get("view");
 if (view === "rights") {
   document.querySelector("h2").textContent = "Rights & Channel Management";
+  document.querySelector(".eyebrow").textContent = "WORKSPACE / RIGHTS";
+  document.querySelector("header div p:last-child").textContent = "Manage evidence, commercial decisions and channel rules.";
   document.querySelector("#filters").classList.add("inactive");
   document.querySelector("#rights-panel").hidden = false;
   status.textContent = "Review source documentation manually before approving commercial use.";
@@ -73,8 +75,12 @@ if (view === "rights") {
       try {
         const body = await prepare(form, Object.fromEntries(new FormData(form)));
         const response = await fetch(endpoint, {method:"POST", headers:{"Content-Type":"application/json","X-Asset-Studio-Write":"1"}, body:JSON.stringify(body)});
-        if (!response.ok) throw new Error("Request failed (" + response.status + "). Check fields, authentication and current revisions.");
-        feedback.textContent = JSON.stringify(await response.json(), null, 2);
+        if (!response.ok) {
+          const problem = await response.json().catch(() => ({}));
+          throw new Error(problem.error || "Request failed (" + response.status + ").");
+        }
+        const saved = await response.json();
+        feedback.textContent = "Saved: " + saved.id + (saved.decision ? " · " + saved.decision : "") + (saved.revision ? " · revision " + saved.revision : "");
       } catch (error) {
         feedback.textContent = error.message;
       } finally {
