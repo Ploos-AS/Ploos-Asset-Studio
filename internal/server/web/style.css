@@ -11,3 +11,17 @@ article img{width:100%;height:180px;object-fit:contain;background:var(--bg);bord
 #filters.inactive{display:none}
 
 #editor{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:20px}#listing-form{display:grid;gap:12px}#listing-form label{display:grid;gap:4px}#listing-form input,#listing-form textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%}#listing-form textarea{min-height:90px}
+
+#rights-panel,#export-panel{margin-top:24px}
+#rights-panel h3{margin:24px 0 12px}
+#rights-panel form,#export-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px}
+#rights-panel label,#export-form label{display:grid;gap:6px;min-width:0;font-size:14px;font-weight:600}
+#rights-panel input:not([type=checkbox]),#rights-panel select,#export-form input{width:100%;min-width:0;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px}
+#rights-panel label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:40px}
+#rights-panel input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+#rights-panel pre,#export-status{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#rights-panel pre:empty{display:none}
+#rights-panel button,#export-form button{justify-self:start}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:700px){#rights-panel form,#export-form{padding:16px;grid-template-columns:1fr}}
