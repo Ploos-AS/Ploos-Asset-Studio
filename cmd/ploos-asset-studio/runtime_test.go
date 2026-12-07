@@ -20,9 +20,6 @@ func TestRuntimeDatabase(t *testing.T) {
 	if err := os.Chmod(root, 0700); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := openRuntimeDatabase(root); err == nil {
-		t.Fatal("missing database accepted")
-	}
 	path := filepath.Join(root, "assets.db")
 	if err := os.WriteFile(path, nil, 0600); err != nil {
 		t.Fatal(err)

@@ -24,6 +24,16 @@ func openRuntimeDatabase(root string) (*sql.DB, error) {
 		return nil, err
 	}
 	info, err = os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		file, createErr := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if createErr != nil {
+			return nil, createErr
+		}
+		if closeErr := file.Close(); closeErr != nil {
+			return nil, closeErr
+		}
+		info, err = os.Lstat(path)
+	}
 	if err != nil {
 		return nil, err
 	}
