@@ -56,6 +56,13 @@ document.querySelector("#theme").addEventListener("click", () => {
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   root.dataset.theme = dark ? "light" : "dark";
 });
+function newID(prefix) {
+  return prefix + "-" + crypto.randomUUID();
+}
+function localDateTime(date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
 const view = new URLSearchParams(location.search).get("view");
 if (view === "rights") {
   document.querySelector("h2").textContent = "Rights & Channel Management";
@@ -64,6 +71,21 @@ if (view === "rights") {
   document.querySelector("#filters").classList.add("inactive");
   document.querySelector("#rights-panel").hidden = false;
   status.textContent = "Review source documentation manually before approving commercial use.";
+  const evidenceForm = document.querySelector("#evidence-form");
+  const rightsForm = document.querySelector("#rights-form");
+  const channelForm = document.querySelector("#channel-form");
+  const approvalForm = document.querySelector("#approval-form");
+  for (const [form, prefix] of [[evidenceForm,"evidence"],[rightsForm,"rights"],[approvalForm,"review"]]) {
+    form.elements.id.value = newID(prefix);
+  }
+  evidenceForm.elements.captured_at.value = localDateTime(new Date());
+  channelForm.elements.revision.value = "1";
+  approvalForm.elements.listing_revision.value = "1";
+  approvalForm.elements.channel_revision.value = "1";
+  evidenceForm.elements.file.addEventListener("change", () => {
+    const file = evidenceForm.elements.file.files[0];
+    if (file && !evidenceForm.elements.title.value) evidenceForm.elements.title.value = file.name.slice(0, 512);
+  });
   function bind(id, endpoint, prepare) {
     const form = document.getElementById(id);
     const feedback = form.querySelector("pre");
@@ -81,6 +103,19 @@ if (view === "rights") {
         }
         const saved = await response.json();
         feedback.textContent = "Saved: " + saved.id + (saved.decision ? " · " + saved.decision : "") + (saved.revision ? " · revision " + saved.revision : "");
+        if (id === "evidence-form") {
+          rightsForm.elements.evidence_ref.value = saved.id;
+          form.elements.id.value = newID("evidence");
+          form.elements.file.value = "";
+          form.elements.title.value = "";
+          form.elements.captured_at.value = localDateTime(new Date());
+        } else if (id === "rights-form" || id === "approval-form") {
+          form.elements.id.value = newID(id === "rights-form" ? "rights" : "review");
+          form.elements.decision.value = "pending";
+          if (id === "rights-form") form.elements.assessment.value = "unknown";
+        } else if (id === "channel-form") {
+          form.elements.revision.value = String(saved.revision + 1);
+        }
       } catch (error) {
         feedback.textContent = error.message;
       } finally {
@@ -227,7 +262,7 @@ if (view === "rights") {
     form.reset();
     revision = item ? item.revision + 1 : 1;
     for (const key of fields) {
-      form.elements[key].value = item ? item[key] : "";
+      form.elements[key].value = item ? item[key] : (key === "id" ? newID("listing") : "");
       form.elements[key].readOnly = Boolean(item);
     }
     for (const key of ["title","description"]) form.elements[key].value = item ? item[key] || "" : "";
