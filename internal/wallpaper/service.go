@@ -12,14 +12,15 @@ import (
 	"slices"
 
 	"github.com/Ploos-AS/Ploos-Asset-Studio/internal/blob"
+	"github.com/Ploos-AS/Ploos-Asset-Studio/internal/collection"
 )
 
 type Options struct {
 	Source, Data, Approve string
+	verify                func(metadata, []checksum) error
 	Dry, ImportOnly       bool
 }
 
-type checksum struct{ Name, SHA256 string }
 type build struct {
 	dir  string
 	sums []checksum
@@ -30,7 +31,7 @@ func (b *build) add(name string, data []byte) error {
 	if len(data) > 64<<20 {
 		return errors.New("output too large")
 	}
-	b.sums = append(b.sums, checksum{name, digest(data)})
+	b.sums = append(b.sums, checksum{Name: name, SHA256: digest(data)})
 	if b.dir == "" {
 		return nil
 	}
@@ -41,7 +42,7 @@ func (b *build) add(name string, data []byte) error {
 	return os.WriteFile(path, data, 0600)
 }
 
-func Run(o Options, out io.Writer) error { return run(o, out, policy{160, 240}) }
+func Run(o Options, out io.Writer) error { return run(o, out, policy{}) }
 func run(o Options, out io.Writer, p policy) error {
 	if o.Data == "" || o.ImportOnly && o.Approve != "" {
 		return errors.New("invalid build options")
@@ -60,12 +61,9 @@ func run(o Options, out io.Writer, p policy) error {
 	}
 	var b build
 	if !o.Dry {
-		if err = os.MkdirAll(o.Data, 0700); err != nil {
+		o.Data, err = m.directory(o.Data, true)
+		if err != nil {
 			return err
-		}
-		st, err := os.Lstat(o.Data)
-		if err != nil || !st.IsDir() || st.Mode().Perm()&0077 != 0 {
-			return errors.New("private data directory required")
 		}
 		if o.Approve == "" {
 			b.dir, err = os.MkdirTemp(o.Data, ".wallpaper-")
@@ -99,6 +97,9 @@ func run(o Options, out io.Writer, p policy) error {
 	if o.Approve != "" && o.Approve != key {
 		return errors.New("visual approval does not match build")
 	}
+	if o.verify != nil {
+		return o.verify(m, append(b.sums, checksum{Name: "checksums.json", SHA256: key}))
+	}
 	if o.Dry {
 		return nil
 	}
@@ -128,7 +129,7 @@ func run(o Options, out io.Writer, p policy) error {
 		}
 	}
 	if o.Approve != "" {
-		return archive(reviewed, b.sums, o.Data, key, out)
+		return m.identity.Release(o.Data, key, out, func(dst io.Writer) ([]checksum, error) { return writeZIP(m, reviewed, b.sums, dst) })
 	}
 	return nil
 }
@@ -162,7 +163,11 @@ func (b *build) render(root *os.Root, o Options, p policy, a entry, m metadata, 
 	if a.SHA256 != "" && a.SHA256 != sum || a.Width != 0 && a.Width != r.Dx() || a.Height != 0 && a.Height != r.Dy() {
 		return errors.New("master metadata mismatch")
 	}
-	crop, n, err := p.geometry(r, a)
+	profile, x, y := m.geometry()
+	if p.target == 0 {
+		p = profile
+	}
+	crop, n, err := p.fit(r, a, x, y)
 	if err != nil {
 		return err
 	}
@@ -181,12 +186,12 @@ func (b *build) render(root *os.Root, o Options, p policy, a entry, m metadata, 
 			return err
 		}
 	}
-	record := fmt.Sprintf("%s %s %s native=%dx%d crop=%v output=%dx%d scale=%.6f\n", a.ID, a.Source, sum, r.Dx(), r.Dy(), crop, 9*n, 20*n, float64(9*n)/float64(crop.Dx()))
+	record := fmt.Sprintf("%s %s %s native=%dx%d crop=%v output=%dx%d scale=%.6f\n", a.ID, a.Source, sum, r.Dx(), r.Dy(), crop, x*n, y*n, float64(x*n)/float64(crop.Dx()))
 	fmt.Fprint(out, record)
 	if err = b.add("provenance/"+a.ID+".txt", []byte(record)); err != nil {
 		return err
 	}
-	paid := scale(im, crop, 9*n, 20*n)
+	paid := scale(im, crop, x*n, y*n)
 	jpg, err := encode(paid)
 	if err != nil {
 		return err
@@ -200,7 +205,7 @@ func (b *build) render(root *os.Root, o Options, p policy, a entry, m metadata, 
 	}
 	if i == 0 {
 		for _, name := range []string{"cover", "thumbnail", "pinterest"} {
-			data, err := preview(paid, m.sizes[name])
+			data, err := preview(paid, m.sizes[name], m.profile.Mark)
 			if err != nil {
 				return err
 			}
@@ -210,4 +215,11 @@ func (b *build) render(root *os.Root, o Options, p policy, a entry, m metadata, 
 		}
 	}
 	return nil
+}
+
+func (m metadata) directory(base string, create bool) (string, error) {
+	if string(m.profile.Version) == "1" {
+		return collection.Private(base, create)
+	}
+	return collection.Private(base, create, "collections", m.identity.Namespace())
 }
