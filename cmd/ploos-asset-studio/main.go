@@ -26,6 +26,9 @@ func run(args []string) error {
 	if len(args) == 0 {
 		args = []string{"help"}
 	}
+	if args[0] == "gumroad" {
+		return gumroadCommand(args[1:])
+	}
 	if args[0] == "drive" {
 		return driveCommand(args[1:])
 	}
@@ -40,7 +43,7 @@ func run(args []string) error {
 	}
 	switch args[0] {
 	case "help", "--help":
-		fmt.Println("Usage: ploos-asset-studio <help|version|serve|import|wallpaper|drive>")
+		fmt.Println("Usage: ploos-asset-studio <help|version|serve|import|wallpaper|drive|gumroad>")
 	case "version", "--version":
 		fmt.Println("0.0.0-dev")
 	case "serve":

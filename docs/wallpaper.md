@@ -252,3 +252,9 @@ Back up private state and original blobs. Reverting to v1 leaves existing v1
 data intact and v2 directories unused. No SQLite migration is involved.
 `go test ./internal/drive...` exercises fake HTTP and in-memory Drive services.
 Tests require no network credentials.
+
+## Optional distribution
+
+After visual QA and release, follow the [Gumroad distribution guide](gumroad.md).
+The distribution profile lives outside the collection. Neither the wallpaper
+command nor Drive sync invokes Gumroad.
