@@ -59,11 +59,14 @@ func decode(b []byte) (image.Image, error) {
 type policy struct{ minimum, target int }
 
 func (p policy) geometry(r image.Rectangle, a entry) (image.Rectangle, int, error) {
-	units := min(r.Dx()/9, r.Dy()/20)
+	return p.fit(r, a, 9, 20)
+}
+func (p policy) fit(r image.Rectangle, a entry, x, y int) (image.Rectangle, int, error) {
+	units := min(r.Dx()/x, r.Dy()/y)
 	if units < p.minimum {
 		return r, 0, errors.New("below minimum after crop, review required")
 	}
-	crop := image.Rect(0, 0, 9*units, 20*units).Add(image.Pt((r.Dx()-9*units)/2, (r.Dy()-20*units)/2))
+	crop := image.Rect(0, 0, x*units, y*units).Add(image.Pt((r.Dx()-x*units)/2, (r.Dy()-y*units)/2))
 	if crop != r && !a.CropApproved {
 		return r, 0, errors.New("center crop requires approval")
 	}
@@ -89,18 +92,29 @@ func encode(im image.Image) ([]byte, error) {
 }
 
 // Fill promotional frames from the center, drawing the URL only on a new canvas.
-func preview(src image.Image, s []int) ([]byte, error) {
+func preview(src image.Image, s []int, mark string) ([]byte, error) {
 	w, h := s[0], s[1]
 	r := src.Bounds()
 	cw, ch := min(r.Dx(), r.Dy()*w/h), min(r.Dy(), r.Dx()*h/w)
 	crop := image.Rect(0, 0, cw, ch).Add(image.Pt((r.Dx()-cw)/2, (r.Dy()-ch)/2))
 	dst := scale(src, crop, w, h)
-	label := image.NewRGBA(image.Rect(0, 0, 128, 22))
+	width := 16 + 7*len(mark)
+	label := image.NewRGBA(image.Rect(0, 0, width, 22))
 	draw.Draw(label, label.Bounds(), image.Black, image.Point{}, draw.Src)
 	d := font.Drawer{Dst: label, Src: image.White, Face: basicfont.Face7x13, Dot: fixed.P(8, 15)}
 	d.DrawString(mark)
-	k := max(2, min(w, h)/260)
-	box := image.Rect(0, 0, 128*k, 22*k).Add(image.Pt((w-128*k)/2, h-22*k-16))
+	k := min((w-16)/width, max(2, min(w, h)/260))
+	box := image.Rect(0, 0, width*k, 22*k).Add(image.Pt((w-width*k)/2, h-22*k-16))
 	xdraw.NearestNeighbor.Scale(dst, box, label, label.Bounds(), draw.Src, nil)
 	return encode(dst)
+}
+
+func (m metadata) geometry() (policy, int, int) {
+	w, h := m.profile.Target[0], m.profile.Target[1]
+	a, b := w, h
+	for b != 0 {
+		a, b = b, a%b
+	}
+	x, y := w/a, h/a
+	return policy{m.profile.Minimum[0] / x, a}, x, y
 }
