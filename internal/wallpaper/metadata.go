@@ -225,3 +225,24 @@ func (a Input) Validate(data []byte) error {
 	}
 	return nil
 }
+
+// DistributionIdentity validates the legacy draft reference before any
+// distribution action, including binding a still-planned collection.
+func DistributionIdentity(source string) (collection.Identity, string, error) {
+	root, err := os.OpenRoot(source)
+	if err != nil {
+		return collection.Identity{}, "", errors.New("cannot open collection")
+	}
+	defer root.Close()
+	m, err := load(root)
+	if err != nil {
+		return collection.Identity{}, "", err
+	}
+	var draft struct {
+		Product string `json:"product_id"`
+	}
+	if json.Unmarshal(m.raw["gumroad.json"], &draft) != nil {
+		return collection.Identity{}, "", errors.New("invalid draft reference")
+	}
+	return m.identity, draft.Product, nil
+}
